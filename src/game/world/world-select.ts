@@ -49,14 +49,14 @@ export function buildWorldSelectMarkup(worlds: readonly WorldMenuEntry[], option
   };
 
   const home = (options.homeWorld ?? "").toUpperCase();
-  if (home) addSection("Home World", [home], 0x91d1adff);
+  if (home) addSection("Home World<CR>", [home], 0x91d1adff);
 
   const own = loaded
     .filter((world) => options.playerId && world.ownerPlayerId === options.playerId)
     .map((world) => world.name);
-  addSection("My Worlds", own, 0x80d9ffff);
+  addSection("My Worlds<CR>", own, 0x80d9ffff);
 
-  addSection("Top Worlds", loaded.filter((world) => world.players > 0).slice(0, 6).map((world) => world.name), 0xd25eabff);
+  addSection("Top Worlds<CR>", loaded.filter((world) => world.players > 0).slice(0, 6).map((world) => world.name), 0xd25eabff);
   const suggestions = [...new Set(loaded.map((world) => world.name))].filter((name) => !seen.has(name));
   const random = options.random ?? Math.random;
   // Fisher-Yates gives every eligible world the same chance before the limit.
@@ -65,7 +65,7 @@ export function buildWorldSelectMarkup(worlds: readonly WorldMenuEntry[], option
     [suggestions[i], suggestions[j]] = [suggestions[j]!, suggestions[i]!];
   }
   // START is the stable beginner destination, not an invented populated world.
-  addSection("Recommended Worlds", [...new Set([...suggestions, "START"])].slice(0, 12), 0xcbaf8bff);
+  addSection("Recommended Worlds<CR>", [...new Set([...suggestions, "START"])].slice(0, 12), 0xcbaf8bff);
 
   const recent = (options.recentWorlds ?? []).map((name) => name.toUpperCase()).reverse().slice(0, 12);
   // Recent history is always shown, even if a world was also listed as Home/Top.
