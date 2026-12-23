@@ -9,11 +9,13 @@ import { PLAYER_ROLE } from "../../constants";
  * Handles the `input` action: slash commands or world chat.
  */
 export async function handleChatInput(player: Player, rawText: string): Promise<void> {
-  const text = normalizeChatInput(rawText);
-  if (!text || text.replace(/`.|`/g, "").length < 1) return;
+  const plain = normalizeChatInput(rawText);
+  if (!plain || plain.replace(/`.|`/g, "").length < 1) return;
+  // developers and above keep color codes in chat and /say
+  const text = player.isDeveloper ? normalizeChatInput(rawText, true) : plain;
 
   // support /say as a chat command
-  if (text.toLowerCase().startsWith("/say ") || text.toLowerCase() === "/say") {
+  if (plain.toLowerCase().startsWith("/say ") || plain.toLowerCase() === "/say") {
     const sayMessage = text.slice(4).trim();
     if (!sayMessage) {
       player.variants.sendOnConsoleMessage("`4Usage: /say <message>``");
@@ -23,12 +25,12 @@ export async function handleChatInput(player: Player, rawText: string): Promise<
     return;
   }
 
-  if (text.startsWith("/")) {
-    player.variants.sendOnConsoleMessage(`\`6${text}`);
+  if (plain.startsWith("/")) {
+    player.variants.sendOnConsoleMessage(`\`6${plain}`);
     try {
-      await executeCommand(player, text.slice(1));
+      await executeCommand(player, plain.slice(1));
     } catch (err) {
-      logger.warn({ err, text, player: player.tankIDName }, "command failed");
+      logger.warn({ err, text: plain, player: player.tankIDName }, "command failed");
       player.variants.sendOnConsoleMessage("`4Unknown command.`` Enter `$/help`` for a list of valid commands");
     }
     return;
@@ -46,9 +48,10 @@ export async function broadcastWorldChat(player: Player, rawMessage: string): Pr
   const world = player.world;
   if (!world) return;
 
-  // strip color codes from player chat so nobody can impersonate the server
-  const message = rawMessage.replace(/`./g, "").trim();
-  if (!message) return;
+  // developers and above may keep color codes in their chat; everyone else has
+  // them stripped so nobody can impersonate the server
+  const message = (player.isDeveloper ? rawMessage : rawMessage.replace(/`./g, "")).trim();
+  if (!message || message.replace(/`.|`/g, "").length < 1) return;
   const name = player.formattedName;
 
   let ccode = "w";

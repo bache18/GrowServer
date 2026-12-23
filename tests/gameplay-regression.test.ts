@@ -82,6 +82,12 @@ describe("command input boundaries", () => {
     expect(new TextParser(decodeTextPacket(packet)).get("text")).toBe("/find Café Egg");
   });
 
+  test.each([0x71, 0x00, 0xff])("drops the unwritten trailing byte (0x%s) instead of appending it to chat", (trailing) => {
+    const text = "action|input\n|text|hello";
+    const packet = Buffer.concat([Buffer.from([2, 0, 0, 0]), Buffer.from(text), Buffer.from([trailing])]);
+    expect(new TextParser(decodeTextPacket(packet)).get("text")).toBe("hello");
+  });
+
   test("uses a bounded trailing-character fallback only when the literal query has no matches", () => {
     const definitions = [{ id: 2, name: "Dirt" }, { id: 4, name: "DirtX" }, { id: 3, name: "Dirt Seed" }] as ItemDefinition[];
     expect(searchItemNames(definitions, "DirtX").corrected).toBe(false);

@@ -190,6 +190,28 @@ export class PlayerDB {
   }
 
   /**
+   * Overwrites player gems with an exact amount.
+   */
+  public static async setGems(nameOrId: string | number, amount: number): Promise<void> {
+    let query = db
+      .updateTable("players")
+      .set({
+        gems: Math.max(0, amount),
+        updated_at: sql`CURRENT_TIMESTAMP`,
+      })
+      .where("deleted_at", "is", null);
+
+    if (typeof nameOrId === "number") {
+      query = query.where("id", "=", nameOrId);
+    } else {
+      const cleanName = nameOrId.trim();
+      query = query.where((eb) => eb(eb.fn("lower", ["name"]), "=", cleanName.toLowerCase()));
+    }
+
+    await query.execute();
+  }
+
+  /**
    * Atomically increments player XP.
    */
   public static async addXp(nameOrId: string | number, amount: number): Promise<void> {

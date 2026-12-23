@@ -314,34 +314,6 @@ registerDialog("find_item_end", (player, action) => {
   player.variants.sendOnConsoleMessage(`Added \`6${item.name}\`\` to your inventory.`);
 });
 
-registerCommand({
-  name: "search",
-  description: "Search items with the searchable item list",
-  role: PLAYER_ROLE.DEVELOPER,
-  cooldown: 2,
-  execute(player) {
-    const dialog = new DialogBuilder()
-      .defaultColor()
-      .addInputBox("n", "Search: ", "", 26)
-      .raw("add_searchable_item_list||sourceType:allItems;listType:iconWithCustomLabel;resultLimit:50|n|\n")
-      .addQuickExit()
-      .endDialog("search_item", "", "")
-      .str();
-    player.variants.sendOnDialogRequest(dialog);
-  },
-});
-
-registerDialog("search_item", (player, action) => {
-  if (!player.isDeveloper) return;
-  const clicked = action.get("buttonClicked");
-  // searchableItemListButton_{itemID}_{index}_{param}
-  const itemId = Number.parseInt(clicked.startsWith("searchableItemListButton_") ? (clicked.split("_")[1] ?? "") : clicked, 10);
-  const item = getItem(itemId);
-  if (!item) return player.variants.sendOnConsoleMessage("`4Error: Invalid item ID.``");
-  player.addItemInven(itemId, 200);
-  player.variants.sendOnConsoleMessage(`Added \`6${item.name}\`\` (200) to your inventory.`);
-});
-
 const GHOST_STATE = CHARACTER_STATE.WALK_IN_BLOCKS | CHARACTER_STATE.DOUBLE_JUMP | CHARACTER_STATE.HAVE_FLYING_PINEAPPLE;
 
 registerCommand({
@@ -405,6 +377,30 @@ registerCommand({
       await PlayerDB.addGems(target.playerId, amount);
     }
     player.variants.sendOnConsoleMessage(`\`2Successfully added \`o${amount}\`2 gems to \`o${target.name}\`2${target.online ? "" : " (offline)"}.\`\``);
+  },
+});
+
+registerCommand({
+  name: "setgems",
+  description: "Set a player's gems to an exact amount.",
+  usage: "/setgems <target> <amount>",
+  role: PLAYER_ROLE.DEVELOPER,
+  cooldown: 1,
+  async execute(player, args) {
+    const [rawTarget, rawAmount] = args;
+    const amount = Number.parseInt(rawAmount ?? "", 10);
+    if (!rawTarget || Number.isNaN(amount) || amount < 0) return sendTargetUsage(player, "/setgems <target> <amount>");
+
+    const target = await resolveTarget(rawTarget);
+    if (!target?.playerId) return player.variants.sendOnConsoleMessage(`\`4Player \`o${rawTarget}\`4 not found.\`\``);
+
+    if (target.online) {
+      target.online.setGems(amount);
+      target.online.variants.sendOnConsoleMessage(`\`2Your gems have been set to \`o${amount}\`2 by an administrator!\`\``);
+    } else {
+      await PlayerDB.setGems(target.playerId, amount);
+    }
+    player.variants.sendOnConsoleMessage(`\`2Successfully set \`o${target.name}\`2 gems to \`o${amount}\`2${target.online ? "" : " (offline)"}.\`\``);
   },
 });
 

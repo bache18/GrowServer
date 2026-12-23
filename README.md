@@ -57,7 +57,7 @@ Console commands while the server runs: `ping`, `list`, `role <growid> <basic|su
 
 Caddy automatically handles HTTPS and TLS certificates for local domains (`growtopia1.com`, `growtopia2.com`, `login.growserver.test`, `cdn.growserver.test`).
 
-Start with `bun run src/index.ts start:local` (Caddy on 443 in front of the logon, login and CDN servers), register an account on the login page the client opens, and give yourself the developer role from the console with `role <growid> developer` (`/find`, `/search`, `/warp`, ... are developer commands).
+Start with `bun run src/index.ts start:local` (Caddy on 443 in front of the logon, login and CDN servers), register an account on the login page the client opens, and give yourself the developer role from the console with `role <growid> developer` (`/find`, `/warp`, ... are developer commands).
 
 ### Troubleshooting
 
