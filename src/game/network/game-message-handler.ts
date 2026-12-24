@@ -11,7 +11,7 @@ import { serverManager } from "../server/server-manager";
 import { BlockFlags, ITEM_ID, ActionTypes } from "../world/constants";
 import { handleDialogReturn } from "./dialog-handler";
 // registers the backpack and gazette dialog returns
-import "./item-dialogs";
+import { trashItem } from "./item-dialogs";
 import { handleChatInput } from "./chat-handler";
 import { openStore, handleStoreBuy } from "./store-handler";
 import { selfProfileDialog, otherProfileDialog } from "./profile-dialogs";
@@ -202,6 +202,11 @@ function Trash(player: Player, action: TextParser): void {
 
   const isFish = item.type === ActionTypes.PETFISH;
   const owned = player.inventory.getAmount(itemId);
+
+  if (player.isDeveloper && player.devFastTrash) {
+    trashItem(player, itemId, owned);
+    return;
+  }
 
   const dialog = new DialogBuilder()
     .defaultColor()

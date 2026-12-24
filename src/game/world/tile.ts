@@ -155,9 +155,11 @@ export class Tile {
       }
     }
 
-    this.applyDamage(player, PUNCH_DAMAGE);
+    const breakHits = itemMeta.breakHits ?? 1;
+    const damage = player.isDeveloper && player.devOneHit ? breakHits * PUNCH_DAMAGE : PUNCH_DAMAGE;
+    this.applyDamage(player, damage);
 
-    if ((this.data.damage ?? 0) >= (itemMeta.breakHits ?? 1)) {
+    if ((this.data.damage ?? 0) >= breakHits) {
       await this.onDestroy(player);
     }
 

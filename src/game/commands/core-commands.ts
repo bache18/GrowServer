@@ -314,6 +314,144 @@ registerDialog("find_item_end", (player, action) => {
   player.variants.sendOnConsoleMessage(`Added \`6${item.name}\`\` to your inventory.`);
 });
 
+function formatUptime(totalSeconds: number): string {
+  const seconds = Math.max(0, Math.floor(totalSeconds));
+  const days = Math.floor(seconds / 86_400);
+  const hours = Math.floor((seconds % 86_400) / 3_600);
+  const minutes = Math.floor((seconds % 3_600) / 60);
+  const secs = seconds % 60;
+  const parts: string[] = [];
+  if (days > 0) parts.push(`${days}d`);
+  if (hours > 0) parts.push(`${hours}h`);
+  if (minutes > 0) parts.push(`${minutes}m`);
+  parts.push(`${secs}s`);
+  return parts.join(" ");
+}
+
+function devModeDialog(): string {
+  return new DialogBuilder()
+    .defaultColor()
+    .addLabelWithIcon("Dev Mode", ITEM_ID.WRENCH, "big")
+    .addSpacer("small")
+    .addLabel("Select a category.")
+    .addSpacer("small")
+    .addButton("devmode_stats", "Stats")
+    .addButton("devmode_options", "Options")
+    .addSpacer("small")
+    .addQuickExit()
+    .endDialog("devmode_menu", "Close", "")
+    .str();
+}
+
+function devModeStatsDialog(player: Player): string {
+  const stats = player.characterStats;
+  const memory = process.memoryUsage();
+  const heapMb = (memory.heapUsed / 1024 / 1024).toFixed(1);
+  const rssMb = (memory.rss / 1024 / 1024).toFixed(1);
+  const roleName = PLAYER_ROLE_NAMES[player.role] ?? "Unknown";
+
+  return new DialogBuilder()
+    .defaultColor()
+    .addLabelWithIcon("Server Stats", ITEM_ID.WRENCH, "big")
+    .addSpacer("small")
+    .addLabel("Server Status", "big")
+    .addLabel(`Server: \`w${player.serverLabel}\`\` (port ${player.serverPort})`)
+    .addLabel(`Up time: \`w${formatUptime(process.uptime())}\`\``)
+    .addLabel(`Online Players: \`w${serverManager.getTotalPlayersCount()}\`\``)
+    .addLabel(`Loaded Worlds: \`w${worldManager.worlds.size}\`\``)
+    .addLabel(`Game Servers: \`w${serverManager.getAllServers().length}\`\``)
+    .addLabel(`Memory: \`w${heapMb} MB\`\` heap / \`w${rssMb} MB\`\` rss`)
+    .addSpacer("small")
+    .addLabel("Player Info", "big")
+    .addLabel(`Role: \`w${roleName}\`\``)
+    .addLabel(`World: \`w${player.currentWorld || "World Menu"}\`\``)
+    .addLabel(`Punch Range: \`w${stats.punchRange}\`\` | Build Range: \`w${stats.buildRange}\`\``)
+    .addSpacer("small")
+    .addButton("devmode_back", "Back")
+    .addSpacer("small")
+    .addQuickExit()
+    .endDialog("devmode_stats", "Close", "")
+    .str();
+}
+
+function devModeOptionsDialog(player: Player): string {
+  return new DialogBuilder()
+    .defaultColor()
+    .addLabelWithIcon("Dev Mode Options", ITEM_ID.WRENCH, "big")
+    .addSpacer("small")
+    .addLabel("Toggle long punch, long build, one hit and fast trash for this session.")
+    .addSpacer("small")
+    .addCheckbox("dev_long_punch", "Long Punch", player.devLongPunch ? "selected" : "not_selected")
+    .addCheckbox("dev_long_build", "Long Build", player.devLongBuild ? "selected" : "not_selected")
+    .addCheckbox("dev_one_hit", "1 Hit (instant break)", player.devOneHit ? "selected" : "not_selected")
+    .addCheckbox("dev_fast_trash", "Fast Trash", player.devFastTrash ? "selected" : "not_selected")
+    .addSpacer("small")
+    .addButton("devmode_back", "Back")
+    .addSpacer("small")
+    .addQuickExit()
+    .endDialog("devmode_options", "Close", "Apply")
+    .str();
+}
+
+registerCommand({
+  name: "devmode",
+  description: "Open the developer mode panel.",
+  usage: "/devmode",
+  role: PLAYER_ROLE.DEVELOPER,
+  cooldown: 1,
+  execute(player) {
+    player.variants.sendOnDialogRequest(devModeDialog());
+  },
+});
+
+registerDialog("devmode_menu", (player, action) => {
+  if (!player.isDeveloper) return;
+
+  const button = action.get("buttonClicked");
+  if (button === "devmode_stats") {
+    player.variants.sendOnDialogRequest(devModeStatsDialog(player));
+    return;
+  }
+  if (button === "devmode_options") {
+    player.variants.sendOnDialogRequest(devModeOptionsDialog(player));
+  }
+});
+
+registerDialog("devmode_stats", (player, action) => {
+  if (!player.isDeveloper) return;
+  if (action.get("buttonClicked") === "devmode_back") {
+    player.variants.sendOnDialogRequest(devModeDialog());
+  }
+});
+
+registerDialog("devmode_options", (player, action) => {
+  if (!player.isDeveloper) return;
+  if (action.get("buttonClicked") === "devmode_back") {
+    player.variants.sendOnDialogRequest(devModeDialog());
+    return;
+  }
+  const longPunch = action.get("dev_long_punch") === "1";
+  const longBuild = action.get("dev_long_build") === "1";
+  const oneHit = action.get("dev_one_hit") === "1";
+  const fastTrash = action.get("dev_fast_trash") === "1";
+  const changed =
+    player.devLongPunch !== longPunch ||
+    player.devLongBuild !== longBuild ||
+    player.devOneHit !== oneHit ||
+    player.devFastTrash !== fastTrash;
+
+  player.devLongPunch = longPunch;
+  player.devLongBuild = longBuild;
+  player.devOneHit = oneHit;
+  player.devFastTrash = fastTrash;
+  if (changed) {
+    player.sendCharacterState();
+    player.variants.sendOnConsoleMessage(
+      `\`2Dev Mode: Long Punch ${longPunch ? "`2enabled" : "`4disabled"}\`\`, Long Build ${longBuild ? "`2enabled" : "`4disabled"}\`\`, 1 Hit ${oneHit ? "`2enabled" : "`4disabled"}\`\`, Fast Trash ${fastTrash ? "`2enabled" : "`4disabled"}\`\`.`,
+    );
+  }
+});
+
 const GHOST_STATE = CHARACTER_STATE.WALK_IN_BLOCKS | CHARACTER_STATE.DOUBLE_JUMP | CHARACTER_STATE.HAVE_FLYING_PINEAPPLE;
 
 registerCommand({

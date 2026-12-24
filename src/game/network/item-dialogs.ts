@@ -16,6 +16,21 @@ function parseCount(player: Player, raw: string): number | null {
   return Number.parseInt(raw, 10);
 }
 
+/** Removes items from the backpack and plays the trash feedback. */
+export function trashItem(player: Player, itemId: number, count: number): void {
+  const item = getItem(itemId);
+  if (!item) return;
+
+  const isFish = item.type === ActionTypes.PETFISH;
+  player.removeItemInven(itemId, count);
+  if (isFish) player.sendInventory();
+  player.sendSfx("audio/trash.wav");
+  player.sendClothesToWorld();
+  player.variants.sendOnConsoleMessage(
+    isFish ? `You trashed \`w${count} lb. ${item.name}` : `You trashed \`w${count} ${item.name}`,
+  );
+}
+
 registerDialog("gazzette_end", () => {});
 
 registerDialog("drop_end", (player, action) => {
@@ -74,11 +89,5 @@ registerDialog("trash_end", (player, action) => {
     return player.sendTextBubble("Please don't chop up the fish.");
   }
 
-  player.removeItemInven(itemId, count);
-  if (isFish) player.sendInventory();
-  player.sendSfx("audio/trash.wav");
-  player.sendClothesToWorld();
-  player.variants.sendOnConsoleMessage(
-    isFish ? `You trashed \`w${count} lb. ${getItem(itemId)?.name}` : `You trashed \`w${count} ${getItem(itemId)?.name}`,
-  );
+  trashItem(player, itemId, count);
 });

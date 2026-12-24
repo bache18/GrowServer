@@ -109,6 +109,11 @@ export class Player {
   private sessionStartedAt = Date.now();
   /** Wearable and timed play mods. */
   public playMods: PlayModController = new PlayModController(this);
+  /** Developer panel toggles for long punch, long build, one hit and fast trash (session only). */
+  public devLongPunch = false;
+  public devLongBuild = false;
+  public devOneHit = false;
+  public devFastTrash = false;
   /** Quest state: Crazy Jim delivery, personal points, role levels, surgery skill. */
   public quests: QuestController = new QuestController(this);
   /** Active fishing session, if currently fishing. */
@@ -230,7 +235,15 @@ export class Player {
   public get characterStats(): CharacterStats {
     const stats = this.playMods.stats;
     const xenonite = this.world?.xenoniteSettings();
-    return xenonite ? applyXenonite(stats, xenonite) : stats;
+    const result = xenonite ? applyXenonite(stats, xenonite) : stats;
+    if (!this.isDeveloper || (!this.devLongPunch && !this.devLongBuild)) return result;
+
+    // developer panel overrides the Xenonite clamp so the toggles always work;
+    // 255 is the maximum u8 range (127 extra tiles), enough to cover the whole world
+    const devStats = { ...result };
+    if (this.devLongPunch) devStats.punchRange = 255;
+    if (this.devLongBuild) devStats.buildRange = 255;
+    return devStats;
   }
 
   /** Skin color as drawn, with the active mods' tint. */
@@ -275,8 +288,11 @@ export class Player {
       displayName: this.formattedName,
       country: this.country,
       invis: this.state.isGhost ? 1 : 0,
-      mstate: this.isModerator && !this.isDeveloper ? 1 : 0,
-      smstate: this.isDeveloper ? 1 : 0,
+      // mstate unlocks the client's max zoom out for moderators and above;
+      // smstate would also grant long reach, so keep it off and let /devmode
+      // control developer reach instead
+      mstate: this.isModerator ? 1 : 0,
+      smstate: 0,
     };
     if (local) options.type = "local";
     return options;

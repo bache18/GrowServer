@@ -635,7 +635,8 @@ export class World {
     this.broadcast(
       GameUpdatePacket.create({
         type: TANK_PACKET_TYPE.ITEM_CHANGE_OBJECT,
-        netID: picker?.netID ?? -1,
+        // -2 removes the object without a pickup; a player netID plays pickup
+        netID: picker?.netID ?? -2,
         targetNetID: -1,
         itemID: uid,
       }).parse()!,
